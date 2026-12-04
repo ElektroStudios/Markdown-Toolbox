@@ -123,6 +123,8 @@ This work relies on the following technologies and libraries:
 
  - [.NET Core](https://dotnet.microsoft.com/)
  - [CefSharp](https://cefsharp.github.io/)
+ - [Chromium Embedded Framework (CEF)](https://github.com/chromiumembedded/cef) — native browser embedding framework developed by Marshall A. Greenblatt and contributors.
+ - [Chromium](https://www.chromium.org/) — open-source browser engine underlying CEF.
  - [Jot](https://github.com/anakic/Jot)
 
 ## ⚠️ Disclaimer
