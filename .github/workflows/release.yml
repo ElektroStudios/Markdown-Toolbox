@@ -167,7 +167,7 @@ jobs:
 
       # Both packages target x64, matching the original installer.
       asset-prefix: 'Markdown Toolbox'
-      installer-name-format: '{prefix} v{version} x64 SETUP.exe'
-      archive-name-format: '{prefix} v{version} x64 PORTABLE.zip'
+      installer-name-format: '{prefix} {version} x64 SETUP.exe'
+      archive-name-format: '{prefix} {version} x64 PORTABLE.zip'
       artifact-name: application
       mode: ${{ inputs.mode }}
