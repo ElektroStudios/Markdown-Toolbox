@@ -18,7 +18,20 @@ permissions:
   contents: read
 
 jobs:
+  # Fail fast before starting the application build.
+  preflight:
+    permissions:
+      contents: read
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/release-preflight.yml@main
+    with:
+      installer-archive: '# Inno Setup Source-Code.zip'
+      changelog-path: 'Docs/CHANGELOG.md'
+      executable: 'Markdown ToolBox.dll'
+      replace-app-payload: false
+      mode: ${{ inputs.mode }}
+
   build:
+    needs: preflight
     runs-on: windows-2025-vs2026
     steps:
       - name: Checkout repository
@@ -140,6 +153,9 @@ jobs:
           print('Verified x64 application host and native Chromium dependencies.')
 
       # The repository has no unit test project. Do not start the live browser in CI.
+      - name: Collect resolved dependency metadata
+        uses: ElektroStudios/Reusable-Workflows/.github/actions/collect-release-dependencies@main
+
       - name: Upload application binaries
         uses: actions/upload-artifact@v4
         with:
@@ -150,11 +166,16 @@ jobs:
           retention-days: 1
 
   release:
-    needs: build
+    needs: [preflight, build]
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
     with:
+      expected-version: ${{ needs.preflight.outputs.version }}
+      # Private repositories require GitHub Enterprise Cloud for attestations.
+      attest-artifacts: ${{ github.event.repository.private == false }}
       installer-archive: '# Inno Setup Source-Code.zip'
       changelog-path: 'Docs/CHANGELOG.md'
 
