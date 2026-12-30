@@ -58,8 +58,8 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'application'
 
           # Select the Windows x64 runtime assets through NuGet/MSBuild, rather
-          # than copying the multi-architecture build output. Keep the existing
-          # .NET 6 desktop runtime prerequisite; do not bundle a second runtime.
+          # than copying the multi-architecture build output. Use the target framework
+          # declared by the project and preserve framework-dependent deployment.
           & dotnet publish $project -c Release -r win-x64 --self-contained false -p:Platform=x64 -p:GenerateResourceUsePreserializedResources=true -o $target
           if ($LASTEXITCODE -ne 0) {
               throw "Publish failed: $LASTEXITCODE"
@@ -74,7 +74,6 @@ jobs:
       - name: Verify published Chromium runtime
         shell: python
         run: |
-          import json
           import os
           import struct
           from pathlib import Path
@@ -116,14 +115,7 @@ jobs:
           if unexpected:
               raise ValueError(f'Unexpected non-x64 runtime directories: {unexpected}')
 
-          config = json.loads((target / 'Markdown ToolBox.runtimeconfig.json').read_text(encoding='utf-8-sig'))
-          options = config['runtimeOptions']
-          frameworks = options.get('frameworks', [options.get('framework', {})])
-          if not any(item.get('name') == 'Microsoft.WindowsDesktop.App' and
-                     item.get('version', '').startswith('6.0.') for item in frameworks):
-              raise ValueError('Expected the .NET 6 Windows Desktop framework prerequisite.')
-
-          print('Verified x64 application host, native Chromium dependencies and runtime configuration.')
+          print('Verified x64 application host and native Chromium dependencies.')
 
       # The repository has no unit test project. Do not start the live browser in CI.
       - name: Upload application binaries
