@@ -1,0 +1,159 @@
+# Publish the Windows x64 application and prepare its existing Inno Setup distribution.
+# Releases are never published automatically; draft mode requires manual publication.
+name: Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publication mode
+        type: choice
+        required: true
+        default: build-only
+        options:
+          - build-only
+          - draft
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          submodules: recursive
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2.0.0
+
+      - name: Restore and build x64 solution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $solution = 'Source/Markdown ToolBox.sln'
+
+          # Follow AppVeyor's NuGet restore and Release build procedure.
+          # The solution has x86 and x64 configurations, but the ISS is x64-only.
+          & nuget.exe restore $solution
+          if ($LASTEXITCODE -ne 0) {
+              throw "NuGet restore failed: $LASTEXITCODE"
+          }
+
+          # Preserve the resource configuration used by the existing GitHub CI.
+          & msbuild.exe $solution /p:Configuration=Release /p:Platform=x64 /p:GenerateResourceUsePreserializedResources=true /maxcpucount
+          if ($LASTEXITCODE -ne 0) {
+              throw "MSBuild failed: $LASTEXITCODE"
+          }
+
+      - name: Publish framework-dependent Windows x64 application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $project = 'Source/Markdown ToolBox/Markdown ToolBox.vbproj'
+          $target = Join-Path $env:RUNNER_TEMP 'application'
+
+          # Select the Windows x64 runtime assets through NuGet/MSBuild, rather
+          # than copying the multi-architecture build output. Keep the existing
+          # .NET 6 desktop runtime prerequisite; do not bundle a second runtime.
+          & dotnet publish $project -c Release -r win-x64 --self-contained false -p:Platform=x64 -p:GenerateResourceUsePreserializedResources=true -o $target
+          if ($LASTEXITCODE -ne 0) {
+              throw "Publish failed: $LASTEXITCODE"
+          }
+
+          foreach ($name in @('Markdown ToolBox.exe', 'Markdown ToolBox.dll', 'Markdown ToolBox.deps.json', 'Markdown ToolBox.runtimeconfig.json', 'Jot.dll', 'Newtonsoft.Json.dll', 'CefSharp.WinForms.dll')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $target $name) -PathType Leaf)) {
+                  throw "Required distribution file missing: $name"
+              }
+          }
+
+      - name: Verify published Chromium runtime
+        shell: python
+        run: |
+          import json
+          import os
+          import struct
+          from pathlib import Path
+
+          target = Path(os.environ['RUNNER_TEMP']) / 'application'
+
+          def require_x64_pe(path):
+              """Verify the machine type of a published Windows native executable."""
+              with path.open('rb') as stream:
+                  if stream.read(2) != b'MZ':
+                      raise ValueError(f'Invalid DOS signature: {path}')
+                  stream.seek(0x3c)
+                  pe_offset = struct.unpack('<I', stream.read(4))[0]
+                  stream.seek(pe_offset)
+                  if stream.read(4) != b'PE\x00\x00':
+                      raise ValueError(f'Invalid PE signature: {path}')
+                  if struct.unpack('<H', stream.read(2))[0] != 0x8664:
+                      raise ValueError(f'Expected an x64 native binary: {path}')
+
+          require_x64_pe(target / 'Markdown ToolBox.exe')
+
+          # Verify that the selected CefSharp native payload is complete enough
+          # for its published layout, including the browser subprocess and locale.
+          for name in ('libcef.dll', 'CefSharp.BrowserSubprocess.exe', 'CefSharp.Core.Runtime.dll'):
+              matches = [path for path in target.rglob(name) if path.is_file()]
+              if not matches:
+                  raise FileNotFoundError(f'Missing Chromium dependency: {name}')
+              for path in matches:
+                  require_x64_pe(path)
+
+          for name in ('icudtl.dat', 'en-US.pak', 'resources.pak'):
+              if not any(path.is_file() for path in target.rglob(name)):
+                  raise FileNotFoundError(f'Missing Chromium resource: {name}')
+
+          unexpected = [
+              path for path in target.rglob('*')
+              if path.is_dir() and path.name.casefold() in ('win-x86', 'win-arm64')
+          ]
+          if unexpected:
+              raise ValueError(f'Unexpected non-x64 runtime directories: {unexpected}')
+
+          config = json.loads((target / 'Markdown ToolBox.runtimeconfig.json').read_text(encoding='utf-8-sig'))
+          options = config['runtimeOptions']
+          frameworks = options.get('frameworks', [options.get('framework', {})])
+          if not any(item.get('name') == 'Microsoft.WindowsDesktop.App' and
+                     item.get('version', '').startswith('6.0.') for item in frameworks):
+              raise ValueError('Expected the .NET 6 Windows Desktop framework prerequisite.')
+
+          print('Verified x64 application host, native Chromium dependencies and runtime configuration.')
+
+      # The repository has no unit test project. Do not start the live browser in CI.
+      - name: Upload application binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: application
+          path: ${{ runner.temp }}/application/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  release:
+    needs: build
+    permissions:
+      contents: write
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
+    with:
+      installer-archive: '# Inno Setup Source-Code.zip'
+      changelog-path: 'Docs/CHANGELOG.md'
+
+      # Read FileVersion from the managed application, not the native .NET host.
+      executable: 'Markdown ToolBox.dll'
+
+      # The original installer application directory is empty.
+      replace-app-payload: false
+      remove-dotnet-development-files: true
+
+      # Both packages target x64, matching the original installer.
+      asset-prefix: 'Markdown Toolbox'
+      installer-name-format: '{prefix} v{version} x64 SETUP.exe'
+      archive-name-format: '{prefix} v{version} x64 PORTABLE.zip'
+      artifact-name: application
+      mode: ${{ inputs.mode }}
