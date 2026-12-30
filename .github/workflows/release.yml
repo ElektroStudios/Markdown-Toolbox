@@ -71,6 +71,28 @@ jobs:
               }
           }
 
+      - name: Remove unused Chromium locales
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = Join-Path $env:RUNNER_TEMP 'application'
+          $locales = Join-Path $target 'locales'
+
+          # CefSharpUtil explicitly selects en-US. Retain all of its grammatical
+          # variants and leave other Chromium runtime resources untouched.
+          if (-not (Test-Path -LiteralPath (Join-Path $locales 'en-US.pak') -PathType Leaf)) {
+              throw "Missing English Chromium locale: $locales"
+          }
+
+          $unused = @(Get-ChildItem -LiteralPath $locales -File -Filter '*.pak' |
+              Where-Object { $_.Name -notmatch '^en-US(?:_.*)?\.pak$' })
+          $removedBytes = 0L
+          foreach ($file in $unused) {
+              $removedBytes += $file.Length
+              Remove-Item -LiteralPath $file.FullName -Force
+          }
+          Write-Host "Removed $($unused.Count) unused locale files ($removedBytes bytes)."
+
       - name: Verify published Chromium runtime
         shell: python
         run: |
