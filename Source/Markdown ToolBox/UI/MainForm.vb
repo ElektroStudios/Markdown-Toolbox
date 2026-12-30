@@ -106,7 +106,7 @@ Partial Friend NotInheritable Class MainForm : Inherits Form
 
         Dim tabcontrol As TabControl = Me.TabControl1
         Dim currentTabPage As TabPage = tabcontrol.SelectedTab
-        Dim browser As ChromiumWebBrowser = currentTabPage.Controls.OfType(Of ChromiumWebBrowser).Single()
+        Dim browser As ChromiumWebBrowser = currentTabPage.Controls.OfType(Of ChromiumWebBrowser)().Single()
 
         browser.Reload(ignoreCache:=True)
     End Sub

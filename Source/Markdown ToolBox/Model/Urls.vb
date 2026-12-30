@@ -25,13 +25,14 @@ Friend Module Urls
     ''' URL pointing to the Table To Markdown web application.
     ''' </summary>
     Friend Const UrlTableToMd As String =
-        "https://markdown-convert.com/en/tool/table"
+        "https://tableconvert.com/markdown-generator"
 
     ''' <summary>
     ''' URL pointing to the Markdown Guide aarticle.
     ''' </summary>
     Friend Const UrlMdGuide As String =
         "https://www.markdownguide.org/basic-syntax/"
+    ' Alternative: https://www.tablesgenerator.com/markdown_tables
 
     ''' <summary>
     ''' URL pointing to the GitHub's Markdown Syntax article.

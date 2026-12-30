@@ -10,11 +10,12 @@ Option Infer Off
 
 Imports System.ComponentModel
 Imports System.Reflection
+Imports System.Runtime.InteropServices
+
+
 
 #End Region
-
 #Region " AboutForm "
-
 ''' <summary>
 ''' Tthe 'About' form, responsible for displaying application information.
 ''' </summary>
@@ -113,7 +114,7 @@ Partial Friend NotInheritable Class AboutForm : Inherits Form
         Me.LabelProductName.Text = My.Application.Info.ProductName
         Me.LabelDescription.Text = My.Application.Info.Description
         Me.LabelVersion.Text = $"v{My.Application.Info.Version}"
-        Me.LabelArchitecture.Text = Me.FormatArchitecture(Assembly.GetExecutingAssembly.GetName().ProcessorArchitecture)
+        Me.LabelArchitecture.Text = Me.FormatArchitecture(RuntimeInformation.ProcessArchitecture)
         Me.LabelCompany.Text = My.Application.Info.CompanyName
         Me.LabelCopyright.Text = My.Application.Info.Copyright
         Me.LinkLabelProductUrl.Text = "https://github.com/ElektroStudios/Markdown-Toolbox"
@@ -122,8 +123,8 @@ Partial Friend NotInheritable Class AboutForm : Inherits Form
             .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells
             .DataSource = New BindingList(Of AssemblyName)(
                             (From ass As Assembly In My.Application.Info.LoadedAssemblies
-                             Order By ass.GetName.Name
-                             Select ass.GetName
+                             Order By ass.GetName().Name
+                             Select ass.GetName()
                             ).ToList())
 
             .Columns("CodeBase").Visible = False
@@ -183,6 +184,37 @@ Partial Friend NotInheritable Class AboutForm : Inherits Form
 
             Case ProcessorArchitecture.None
                 Return "Undefined"
+
+            Case Else
+                Return architecture.ToString()
+        End Select
+
+    End Function
+
+    ''' <summary>
+    ''' Formats the specified process architecture to a human-readable string.
+    ''' </summary>
+    ''' <param name="architecture">
+    ''' The process architecture.
+    ''' </param>
+    ''' <returns>
+    ''' A human-readable string representing the process architecture.
+    ''' </returns>
+    <DebuggerStepThrough>
+    Private Function FormatArchitecture(architecture As Architecture) As String
+
+        Select Case architecture
+            Case Architecture.X86
+                Return "32-Bit"
+
+            Case Architecture.X64
+                Return "64-Bit"
+
+            Case Architecture.Arm
+                Return "ARM (32-Bit)"
+
+            Case Architecture.Arm64
+                Return "ARM (64-Bit)"
 
             Case Else
                 Return architecture.ToString()

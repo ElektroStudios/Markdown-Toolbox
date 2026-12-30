@@ -62,7 +62,7 @@ Friend Module JotUtil
         JotUtil.jotTracker = New Tracker()
         DirectCast(JotUtil.jotTracker.Store, JsonFileStore).FolderPath = Paths.JotCachePath
 
-        JotUtil.formTrackingConfig = JotUtil.jotTracker.Configure(Of Form)
+        JotUtil.formTrackingConfig = JotUtil.jotTracker.Configure(Of Form)()
         With JotUtil.formTrackingConfig
             .Id(Function(f As Form) f.Name, SystemInformation.VirtualScreen.Size)
             .Properties(Function(f As Form) New With {f.Top, f.Width, f.Height, f.Left, f.WindowState})
@@ -78,7 +78,7 @@ Friend Module JotUtil
             .StopTrackingOn(NameOf(Form.FormClosing))
         End With
 
-        JotUtil.menuItemTrackingConfig = JotUtil.jotTracker.Configure(Of ToolStripMenuItem)
+        JotUtil.menuItemTrackingConfig = JotUtil.jotTracker.Configure(Of ToolStripMenuItem)()
         With JotUtil.menuItemTrackingConfig
             .Id(Function(i As ToolStripMenuItem) i.Name)
             .Properties(Function(i As ToolStripMenuItem) New With {i.Checked})

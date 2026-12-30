@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows7.0</TargetFramework>
     <RootNamespace></RootNamespace>
     <StartupObject>Sub Main</StartupObject>
     <UseWindowsForms>True</UseWindowsForms>
@@ -18,8 +18,8 @@
     <Title>Markdown Toolbox</Title>
     <Description>Multiple Markdown web services hosted in a single desktop application.</Description>
     <Copyright>Copyright © ElektroStudios 2024</Copyright>
-    <AssemblyVersion>1.4.0.0</AssemblyVersion>
-    <FileVersion>1.4.0.0</FileVersion>
+    <AssemblyVersion>1.5.0.0</AssemblyVersion>
+    <FileVersion>1.5.0.0</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CefSharp.WinForms.NETCore" Version="121.3.70" />
+    <PackageReference Include="CefSharp.WinForms.NETCore" Version="158.0.70" />
     <PackageReference Include="Jot" Version="2.1.17" />
   </ItemGroup>
 
@@ -68,6 +68,18 @@
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.vb</LastGenOutput>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="chromiumembeddedframework.runtime.win-arm64" Version="158.0.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="chromiumembeddedframework.runtime.win-x64" Version="158.0.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="chromiumembeddedframework.runtime.win-x86" Version="158.0.7" />
   </ItemGroup>
 
 </Project>

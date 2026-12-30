@@ -67,7 +67,6 @@ Friend Module CefSharpUtil
                     .LogFile = Paths.CefSharpLogFilePath,
                     .LogSeverity = LogSeverity.Error,
                     .PersistSessionCookies = True,
-                    .PersistUserPreferences = False,
                     .WindowlessRenderingEnabled = False ', .BackgroundColor = &HFF1E1E1EUI
                 }
         End If
