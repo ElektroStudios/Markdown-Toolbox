@@ -1,18 +1,19 @@
 # Publish the Windows x64 application and prepare its existing Inno Setup distribution.
 # Releases are never published automatically; draft mode requires manual publication.
 name: Publish Release
+run-name: Publish Release (${{ inputs.mode == '📝 Build and create draft release' && '📝 Build and create draft release' || '📦 Build only' }})
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Publication mode
+        description: 'Build the installer and portable ZIP, and optionally create a draft release.'
         type: choice
         required: true
-        default: build-only
+        default: '📦 Build only (no release or tag)'
         options:
-          - build-only
-          - draft
+          - '📦 Build only (no release or tag)'
+          - '📝 Build and create draft release'
 
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
       changelog-path: 'Docs/CHANGELOG.md'
       executable: 'Markdown ToolBox.dll'
       replace-app-payload: false
-      mode: ${{ inputs.mode }}
+      mode: ${{ inputs.mode == '📝 Build and create draft release' && 'draft' || inputs.mode == '📦 Build only (no release or tag)' && 'build-only' || inputs.mode }}
 
   build:
     needs: preflight
@@ -194,4 +195,4 @@ jobs:
       installer-name-format: '{prefix} {version} x64 SETUP.exe'
       archive-name-format: '{prefix} {version} x64 PORTABLE.zip'
       artifact-name: application
-      mode: ${{ inputs.mode }}
+      mode: ${{ inputs.mode == '📝 Build and create draft release' && 'draft' || inputs.mode == '📦 Build only (no release or tag)' && 'build-only' || inputs.mode }}
